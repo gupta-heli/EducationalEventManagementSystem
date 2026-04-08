@@ -1,0 +1,19 @@
+{
+  "name": "eems",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @eems/web",
+    "dev:api": "npm run dev --workspace @eems/api",
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
+    "db:generate": "npm run prisma:generate --workspace @eems/api",
+    "db:migrate": "npm run prisma:migrate --workspace @eems/api",
+    "build": "npm run build --workspace @eems/web && npm run build --workspace @eems/api",
+    "start": "npm run start --workspace @eems/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

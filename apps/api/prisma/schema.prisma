@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  FACULTY
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  WAITLISTED
+  CANCELLED
+}
+
+enum AttendanceMethod {
+  QR_CODE
+  MANUAL
+}
+
+enum NotificationType {
+  REMINDER
+  ANNOUNCEMENT
+  CERTIFICATE
+  SYSTEM
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum PaymentMethod {
+  MOCK_CARD
+  MOCK_UPI
+  OFFLINE
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  role         UserRole
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  registrations Registration[]
+  organizedEvents Event[]     @relation("EventOrganizer")
+  notifications Notification[]
+  payments     Payment[]
+}
+
+model Event {
+  id           String              @id @default(cuid())
+  title        String
+  description  String
+  location     String
+  isPaid       Boolean             @default(false)
+  feeCents     Int?
+  startAt      DateTime
+  endAt        DateTime
+  status       EventStatus         @default(DRAFT)
+  organizerId  String
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  organizer    User                @relation("EventOrganizer", fields: [organizerId], references: [id])
+  registrations Registration[]
+  notifications Notification[]
+  payments     Payment[]
+}
+
+model Registration {
+  id            String               @id @default(cuid())
+  userId        String
+  eventId       String
+  status        RegistrationStatus   @default(REGISTERED)
+  registeredAt  DateTime             @default(now())
+  user          User                 @relation(fields: [userId], references: [id])
+  event         Event                @relation(fields: [eventId], references: [id])
+  attendance    Attendance?
+  certificate   Certificate?
+
+  @@unique([userId, eventId])
+}
+
+model Attendance {
+  id             String            @id @default(cuid())
+  registrationId String            @unique
+  checkInAt      DateTime          @default(now())
+  method         AttendanceMethod  @default(QR_CODE)
+  registration   Registration      @relation(fields: [registrationId], references: [id])
+}
+
+model Certificate {
+  id             String       @id @default(cuid())
+  registrationId String       @unique
+  issuedAt       DateTime     @default(now())
+  certificateUrl String
+  registration   Registration @relation(fields: [registrationId], references: [id])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String?
+  eventId    String?
+  type       NotificationType @default(SYSTEM)
+  title      String
+  message    String
+  sentAt     DateTime         @default(now())
+  readAt     DateTime?
+  user       User?            @relation(fields: [userId], references: [id])
+  event      Event?           @relation(fields: [eventId], references: [id])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  userId    String
+  eventId   String
+  amount    Int
+  status    PaymentStatus @default(PENDING)
+  method    PaymentMethod @default(MOCK_CARD)
+  razorpayOrderId String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  paidAt    DateTime?
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id])
+  event     Event         @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+}
