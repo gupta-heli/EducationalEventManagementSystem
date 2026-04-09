@@ -56,7 +56,7 @@ EEMS/
 
 ### 1. Clone & Install
 ```bash
-git clone <repository-url>
+git clone https://github.com/gupta-heli/EducationalEventManagementSystem.git
 cd EEMS
 npm install
 ```

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from './auth';
 import {
-  getPaymentConfig,
   initiatePayment,
   loadEvents,
   verifyPayment,
@@ -116,24 +115,11 @@ export default function StudentPaymentPage() {
     setStatus('');
 
     try {
-      const [config, initiated] = await Promise.all([
-        getPaymentConfig(),
-        initiatePayment(token, event.id),
-      ]);
-
-      const isMockOrder = initiated.orderId.startsWith('order_mock_');
+      const initiated = await initiatePayment(token, event.id);
       const scriptLoaded = await loadRazorpayScript();
 
-      if (isMockOrder || !scriptLoaded || !window.Razorpay || !config.keyId) {
-        await verifyPayment(token, event.id, {
-          paymentId: initiated.paymentId,
-          razorpayOrderId: initiated.orderId,
-          razorpayPaymentId: `pay_mock_${Date.now()}`,
-          razorpaySignature: 'mock_signature',
-          method: 'MOCK_UPI',
-        });
-        setStatus('Payment submitted. Waiting for faculty approval before registration is activated.');
-        return;
+      if (!scriptLoaded || !window.Razorpay) {
+        throw new Error('Unable to load Razorpay checkout. Please try again.');
       }
 
       await new Promise<void>((resolve, reject) => {

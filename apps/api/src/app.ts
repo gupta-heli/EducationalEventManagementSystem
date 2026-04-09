@@ -883,6 +883,13 @@ export function buildApp() {
     const dbReady = await canUseDatabase();
     const client = getRazorpayClient();
 
+    if (!client || !razorpayKeyId || !razorpayKeySecret) {
+      return reply.status(503).send({
+        ok: false,
+        message: 'Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in apps/api/.env.',
+      });
+    }
+
     if (dbReady) {
       try {
         const event = await prisma.event.findUnique({ where: { id: request.params.eventId } });
@@ -895,14 +902,14 @@ export function buildApp() {
           return reply.status(400).send({ ok: false, message: 'This event does not require payment' });
         }
 
-        const orderId = client
-          ? (await client.orders.create({
-              amount: event.feeCents,
-              currency: 'INR',
-              receipt: `eems-${event.id}-${Date.now()}`,
-              notes: { eventId: event.id, userId: user.id },
-            })).id
-          : `order_mock_${randomUUID()}`;
+        const orderId = (
+          await client.orders.create({
+            amount: event.feeCents,
+            currency: 'INR',
+            receipt: `eems-${event.id}-${Date.now()}`,
+            notes: { eventId: event.id, userId: user.id },
+          })
+        ).id;
 
         const payment = await prisma.payment.upsert({
           where: {
@@ -953,7 +960,14 @@ export function buildApp() {
       return reply.status(400).send({ ok: false, message: 'This event does not require payment' });
     }
 
-    const orderId = `order_mock_${randomUUID()}`;
+    const orderId = (
+      await client.orders.create({
+        amount: event.feeCents,
+        currency: 'INR',
+        receipt: `eems-${event.id}-${Date.now()}`,
+        notes: { eventId: event.id, userId: user.id },
+      })
+    ).id;
     const existing = payments.find((item) => item.userId === user.id && item.eventId === event.id);
 
     if (existing) {
